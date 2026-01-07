@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>產業趨勢洞察與決策輔助 | TONY STUDIO</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .loader { border-top-color: #3498db; -webkit-animation: spinner 1.5s linear infinite; animation: spinner 1.5s linear infinite; }
+        @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        /* Custom scrollbar for textareas */
+        textarea::-webkit-scrollbar { width: 8px; }
+        textarea::-webkit-scrollbar-track { background: #f1f1f1; }
+        textarea::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        textarea::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+    <!-- ==================== 1. API Key Landing Modal (Overlay) ==================== -->
+    <div id="apiKeyModal" class="fixed inset-0 bg-slate-900 z-[100] flex flex-col items-center justify-center p-4 transition-opacity duration-500">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+            
+            <img src="https://i.postimg.cc/fT2sQW09/1.png" alt="Logo" class="w-20 h-20 mx-auto mb-6 rounded-xl shadow-lg">
+            
+            <h1 class="text-2xl font-bold text-slate-800 mb-2">產業趨勢洞察與決策輔助</h1>
+            <p class="text-slate-500 text-sm mb-8">AI-Powered Strategic Decision Support System</p>
+            
+            <div class="space-y-4 text-left">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">請輸入 Google Gemini API Key</label>
+                    <div class="relative">
+                        <input type="password" id="modalApiKeyInput" placeholder="貼上您的 API Key (sk-...)" 
+                            class="w-full p-3 pr-10 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
+                        <button id="toggleModalKey" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                            <i data-lucide="eye" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <button id="startAppBtn" class="w-full py-3 bg-indigo-600 text-white rounded-lg font-bold shadow-md hover:bg-indigo-700 transition-transform active:scale-95 flex items-center justify-center">
+                    啟動系統 <i data-lucide="arrow-right" class="ml-2 w-4 h-4"></i>
+                </button>
+
+                <div class="pt-4 border-t border-slate-100 text-center">
+                    <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-xs text-indigo-500 hover:text-indigo-700 underline flex items-center justify-center">
+                        <i data-lucide="external-link" class="w-3 h-3 mr-1"></i> 還沒有 API Key？點此免費獲取
+                    </a>
+                </div>
+            </div>
+            
+            <p class="mt-8 text-[10px] text-slate-400">Copyright © 2026 TONY STUDIO 霓光工作室</p>
+        </div>
+    </div>
+
+    <!-- ==================== Main Application (Initially Hidden) ==================== -->
+    <div id="mainApp" class="flex-grow flex flex-col hidden opacity-0 transition-opacity duration-500">
+        
+        <!-- Header -->
+        <header class="bg-slate-900 text-white p-4 sticky top-0 z-40 shadow-md">
+            <div class="max-w-6xl mx-auto flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <img src="https://i.postimg.cc/fT2sQW09/1.png" alt="Logo" class="w-10 h-10 rounded-lg bg-white p-1 object-contain">
+                    <div>
+                        <h1 class="text-lg font-bold leading-tight">產業趨勢洞察與決策輔助</h1>
+                        <p class="text-[10px] text-slate-400">Gemini 2.5 × 高階判斷輔助系統</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="hidden md:flex items-center bg-slate-800 rounded px-3 py-1.5 border border-slate-700">
+                        <i data-lucide="key" class="w-3 h-3 text-emerald-400 mr-2"></i>
+                        <span class="text-xs text-slate-300">API Key 已載入</span>
+                    </div>
+                    <!-- Mode Switch -->
+                    <div class="flex bg-slate-800 rounded-full p-1 border border-slate-700">
+                        <button onclick="setMode('teaching')" id="btnTeaching" class="px-3 py-1 text-xs rounded-full transition-colors text-slate-400">教學模式</button>
+                        <button onclick="setMode('decision')" id="btnDecision" class="px-3 py-1 text-xs rounded-full transition-colors bg-indigo-600 text-white font-bold">決策模式</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-6xl mx-auto p-4 space-y-8 w-full flex-grow">
+
+            <!-- Module Goal / Anchor -->
+            <section class="bg-white rounded-xl shadow-sm border-l-4 border-indigo-500 p-6 flex flex-col md:flex-row items-center justify-between">
+                <div class="mb-4 md:mb-0">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2">「AI 不預測未來，但在不確定中看清方向。」</h2>
+                    <p class="text-slate-600 text-sm">本系統協助決策者在多重訊號中，整理出值得關注的方向，而非提供單一標準答案。</p>
+                </div>
+                <!-- Teaching Checklist (Visible in Teaching Mode) -->
+                <div id="teachingChecklist" class="hidden bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm w-full md:w-64 animate-fade-in">
+                    <h3 class="font-semibold text-slate-700 mb-2 flex items-center">
+                        <i data-lucide="check-square" class="w-4 h-4 mr-2 text-indigo-600"></i> 實作 Checklist
+                    </h3>
+                    <div class="space-y-2">
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <span class="text-slate-600">完成趨勢摘要</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <span class="text-slate-600">建立觀察視角</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <span class="text-slate-600">設定決策提醒</span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STEP 0: Auto Profiling -->
+            <div class="bg-gradient-to-r from-indigo-50 to-blue-50 p-6 rounded-xl border border-indigo-100 shadow-sm relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+                    <i data-lucide="building-2" class="w-48 h-48 text-indigo-600"></i>
+                </div>
+                <div class="relative z-10">
+                    <h3 class="text-lg font-bold text-indigo-900 mb-4 flex items-center">
+                        <i data-lucide="search" class="w-5 h-5 mr-2"></i>
+                        企業背景自動化設定 (Auto-Profiling)
+                    </h3>
+                    
+                    <div class="flex flex-col md:flex-row gap-4 items-end">
+                        <div class="flex-grow w-full">
+                            <label class="block text-sm font-semibold text-indigo-800 mb-1">請輸入企業名稱 <span class="text-indigo-400 font-normal">(AI 將自動搜尋市場情報與模擬內部挑戰)</span></label>
+                            <div class="relative">
+                                <input type="text" id="companyNameInput" placeholder="例：星宇航空、全聯、台積電..." 
+                                    class="w-full p-3 pl-10 border border-indigo-200 rounded-lg focus:ring-2 focus:ring-indigo-400 outline-none shadow-sm">
+                                <i data-lucide="building-2" class="w-5 h-5 text-indigo-400 absolute left-3 top-3.5"></i>
+                            </div>
+                        </div>
+                        <button id="btnAnalyze" class="w-full md:w-auto px-6 py-3 bg-indigo-600 text-white rounded-lg font-bold shadow hover:bg-indigo-700 transition-colors flex items-center justify-center whitespace-nowrap">
+                            <i data-lucide="sparkles" class="w-5 h-5 mr-2"></i> AI 自動分析與模擬訊號
+                        </button>
+                        <button id="btnLoadPreset" class="text-xs text-slate-500 underline self-center md:self-end mb-3 hover:text-slate-700 whitespace-nowrap">
+                            或載入旅宿業範本
+                        </button>
+                    </div>
+
+                    <!-- Analysis Result Container -->
+                    <div id="analysisResult" class="hidden mt-6 grid grid-cols-1 md:grid-cols-3 gap-4 animate-fade-in">
+                        <div class="bg-white/60 p-3 rounded border border-indigo-100">
+                            <span class="text-xs font-bold text-indigo-500 uppercase">產業別</span>
+                            <p id="resIndustry" class="font-semibold text-slate-800 text-sm">--</p>
+                        </div>
+                        <div class="bg-white/60 p-3 rounded border border-indigo-100">
+                            <span class="text-xs font-bold text-indigo-500 uppercase">企業簡介</span>
+                            <p id="resIntro" class="text-xs text-slate-700 mt-1">--</p>
+                        </div>
+                        <div class="bg-white/60 p-3 rounded border border-indigo-100">
+                            <span class="text-xs font-bold text-indigo-500 uppercase">主要競爭對手</span>
+                            <p id="resCompetitors" class="text-xs text-slate-700 mt-1">--</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Left: Context & Internal -->
+                <div class="space-y-6">
+                    <!-- 1. Horizon -->
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                        <h3 class="text-lg font-semibold text-slate-800 flex items-center mb-4">
+                            <i data-lucide="target" class="w-5 h-5 mr-2 text-indigo-600"></i> 1. 視野設定
+                        </h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">時間跨度</label>
+                                <select id="horizonSelect" class="w-full p-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 outline-none bg-slate-50">
+                                    <option value="3_months">3 個月 (戰術應變)</option>
+                                    <option value="6_months" selected>6 個月 (營運調整)</option>
+                                    <option value="12_months">12 個月 (策略佈局)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">決策層級</label>
+                                <div class="flex flex-wrap gap-2" id="decisionLevelGroup">
+                                    <button class="level-btn px-3 py-1.5 text-xs rounded-full border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition-colors" data-value="operational">營運層</button>
+                                    <button class="level-btn px-3 py-1.5 text-xs rounded-full border border-transparent bg-purple-100 text-purple-800 font-bold ring-2 ring-offset-1 ring-indigo-300" data-value="strategic">策略層</button>
+                                    <button class="level-btn px-3 py-1.5 text-xs rounded-full border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition-colors" data-value="investment">投資評估</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Internal Signals -->
+                    <div id="internalBox" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 transition-colors duration-300">
+                        <h3 class="text-lg font-semibold text-slate-800 flex items-center mb-4">
+                            <i data-lucide="briefcase" class="w-5 h-5 mr-2 text-indigo-600"></i> 2. 內部訊號 (可編修)
+                        </h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">營運數據 (Operational)</label>
+                                <textarea id="inOp" rows="2" class="w-full p-2 border border-slate-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="例：住房率下滑、平均房價成長..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">顧客體驗 (CX/NPS)</label>
+                                <textarea id="inFb" rows="2" class="w-full p-2 border border-slate-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="例：客訴集中在等待時間..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">人力組織 (HR)</label>
+                                <textarea id="inHr" rows="2" class="w-full p-2 border border-slate-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="例：缺工率高、流動率大..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">成本財務 (Cost)</label>
+                                <textarea id="inCost" rows="2" class="w-full p-2 border border-slate-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="例：原物料上漲、毛利縮水..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Middle: External & Config -->
+                <div class="space-y-6">
+                    <!-- 3. External Signals -->
+                    <div id="externalBox" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 transition-colors duration-300">
+                        <h3 class="text-lg font-semibold text-slate-800 flex items-center mb-4">
+                            <i data-lucide="eye" class="w-5 h-5 mr-2 text-indigo-600"></i> 3. 外部訊號 (可編修)
+                        </h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">市場總體 (Market)</label>
+                                <textarea id="exMarket" rows="2" class="w-full p-2 border border-slate-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="例：通膨影響消費力..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">競品動向 (Competitors)</label>
+                                <textarea id="exComp" rows="2" class="w-full p-2 border border-slate-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="例：對手發動價格戰..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">政策法規 (Policy/ESG)</label>
+                                <textarea id="exPolicy" rows="2" class="w-full p-2 border border-slate-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="例：新環保法規上路..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">消費者行為 (Consumer)</label>
+                                <textarea id="exConsumer" rows="2" class="w-full p-2 border border-slate-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="例：追求在地體驗、數位化習慣..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Config -->
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                        <h3 class="text-lg font-semibold text-slate-800 flex items-center mb-4">
+                            <i data-lucide="settings" class="w-5 h-5 mr-2 text-indigo-600"></i> 4. 洞察設定
+                        </h3>
+                        <div class="mb-4">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">聚焦面向 (多選)</label>
+                            <div class="flex flex-wrap gap-2" id="focusAreaGroup">
+                                <!-- JS will populate this -->
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">風險承受度</label>
+                            <div class="flex rounded-md shadow-sm" role="group" id="riskGroup">
+                                <button class="risk-btn flex-1 px-3 py-2 text-xs font-medium border border-slate-300 rounded-l-lg bg-white text-slate-700 hover:bg-slate-50" data-value="conservative">保守</button>
+                                <button class="risk-btn flex-1 px-3 py-2 text-xs font-medium border-t border-b border-slate-300 bg-slate-800 text-white" data-value="neutral">中性</button>
+                                <button class="risk-btn flex-1 px-3 py-2 text-xs font-medium border border-slate-300 rounded-r-lg bg-white text-slate-700 hover:bg-slate-50" data-value="aggressive">積極</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: AI Control & Teacher Tips -->
+                <div class="space-y-6">
+                    <div id="aiControlPanel" class="bg-indigo-900 text-white p-5 rounded-xl shadow-lg transition-colors duration-500">
+                        <h3 class="text-lg font-semibold flex items-center mb-4">
+                            <i data-lucide="brain" class="w-5 h-5 mr-2 text-indigo-300"></i>
+                            <span id="aiPanelTitle">Gemini 核心設定</span>
+                        </h3>
+                        
+                        <div class="space-y-4">
+                            <div class="p-3 rounded border border-indigo-700 bg-indigo-800/50">
+                                <p class="text-xs text-indigo-200 mb-1">目前模型設定：</p>
+                                <div class="flex items-center justify-between">
+                                    <span class="font-mono text-sm text-yellow-300">gemini-2.5-flash</span>
+                                    <span id="aiModeBadge" class="text-xs bg-indigo-600 px-2 py-1 rounded text-white">General Mode</span>
+                                </div>
+                            </div>
+
+                            <button id="btnGenerate" class="w-full py-3 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-white rounded-lg font-bold shadow-md transition-all flex items-center justify-center">
+                                <span id="btnGenerateText">生成決策洞察</span> 
+                                <i data-lucide="arrow-right" class="ml-2 w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Teacher Tip (Dynamic) -->
+                    <div id="teacherTip" class="hidden bg-yellow-50 p-4 rounded-xl border border-yellow-200 animate-fade-in">
+                        <h4 class="font-bold text-yellow-800 text-sm mb-2 flex items-center">
+                            <i data-lucide="briefcase" class="w-4 h-4 mr-1"></i> Tony 老師的應用建議
+                        </h4>
+                        <p class="text-xs text-yellow-700 leading-relaxed">
+                            善用「企業背景自動化設定」，讓 AI 先幫你填好 80% 的表格，你只需要像個總編一樣，修正那 20% 的關鍵數據，這才是高階主管使用 AI 的正確姿勢。
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Message -->
+            <div id="errorMessage" class="hidden bg-red-50 text-red-700 p-4 rounded-lg border border-red-200 flex items-center animate-fade-in">
+                <i data-lucide="alert-triangle" class="w-5 h-5 mr-2"></i>
+                <span id="errorText">Error text here</span>
+            </div>
+
+            <!-- RESULTS DASHBOARD -->
+            <div id="resultsDashboard" class="hidden space-y-6 animate-fade-in pb-12">
+                <div class="flex flex-col md:flex-row justify-between items-end border-b border-slate-200 pb-4">
+                    <div class="mb-4 md:mb-0">
+                        <h2 id="resultTitle" class="text-2xl font-bold text-slate-800">決策洞察報告 Dashboard</h2>
+                        <p class="text-sm text-slate-500 mt-1">
+                            目標企業：<span id="targetCompanyDisplay">--</span> | 產業：<span id="targetIndustryDisplay">--</span>
+                        </p>
+                        <div class="flex items-center mt-2 space-x-4">
+                            <span class="text-sm text-slate-500">信心水準：</span>
+                            <span id="confidenceBadge" class="px-2 py-0.5 rounded text-xs font-bold uppercase bg-slate-200 text-slate-700">--</span>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button id="btnCopySummary" class="flex items-center px-3 py-1.5 text-sm bg-white border border-slate-300 rounded hover:bg-slate-50 transition-colors">
+                            <i data-lucide="copy" class="w-4 h-4 mr-1"></i> 複製摘要
+                        </button>
+                        <button id="btnExportWord" class="flex items-center px-3 py-1.5 text-sm bg-indigo-600 text-white rounded hover:bg-indigo-700 transition-colors">
+                            <i data-lucide="file-text" class="w-4 h-4 mr-1"></i> 匯出 Word 報告
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cards Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Card 1: Trends -->
+                    <div class="md:col-span-3 lg:col-span-1 bg-white rounded-xl shadow border-t-4 border-blue-500 p-5">
+                        <h3 class="font-bold text-slate-800 flex items-center mb-4">
+                            <i data-lucide="trending-up" class="w-5 h-5 mr-2 text-blue-500"></i> 關鍵趨勢 (Key Trends)
+                        </h3>
+                        <div id="trendsContainer" class="space-y-4">
+                            <!-- Trends go here -->
+                        </div>
+                    </div>
+                    <!-- Card 2: Observations -->
+                    <div class="md:col-span-3 lg:col-span-1 bg-white rounded-xl shadow border-t-4 border-purple-500 p-5">
+                        <h3 class="font-bold text-slate-800 flex items-center mb-4">
+                            <i data-lucide="eye" class="w-5 h-5 mr-2 text-purple-500"></i> 策略觀察 (Observations)
+                        </h3>
+                        <div id="observationsContainer" class="space-y-4">
+                            <!-- Observations go here -->
+                        </div>
+                    </div>
+                    <!-- Card 3: Reminders -->
+                    <div class="md:col-span-3 lg:col-span-1 bg-white rounded-xl shadow border-t-4 border-red-500 p-5 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-2 opacity-10">
+                            <i data-lucide="shield-alert" class="w-24 h-24 text-red-500"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-800 flex items-center mb-4 relative z-10">
+                            <i data-lucide="shield-alert" class="w-5 h-5 mr-2 text-red-500"></i> 決策提醒與界線
+                        </h3>
+                        <div id="remindersContainer" class="space-y-4 relative z-10">
+                            <!-- Reminders go here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advanced Actions -->
+                <div class="mt-8 pt-6 border-t border-slate-300">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center">
+                        <i data-lucide="brain" class="w-5 h-5 mr-2 text-indigo-600"></i> 進階決策輔助
+                    </h3>
+                    
+                    <div class="flex flex-col md:flex-row gap-4 mb-6">
+                        <!-- Red Team Button -->
+                        <button id="btnRedTeam" class="flex-1 flex items-center justify-center p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-red-400 hover:bg-red-50 transition-all group">
+                            <div class="bg-red-100 p-2 rounded-full mr-3 group-hover:bg-red-200 transition-colors">
+                                <i data-lucide="sword" class="w-5 h-5 text-red-600"></i>
+                            </div>
+                            <div class="text-left">
+                                <span class="block font-bold text-slate-700">紅隊演練 (Red Team)</span>
+                                <span class="text-xs text-slate-500">針對此報告進行反向壓力測試</span>
+                            </div>
+                        </button>
+                        <!-- Speech Button -->
+                        <button id="btnSpeech" class="flex-1 flex items-center justify-center p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-indigo-400 hover:bg-indigo-50 transition-all group">
+                            <div class="bg-indigo-100 p-2 rounded-full mr-3 group-hover:bg-indigo-200 transition-colors">
+                                <i data-lucide="mic" class="w-5 h-5 text-indigo-600"></i>
+                            </div>
+                            <div class="text-left">
+                                <span class="block font-bold text-slate-700">生成董事會發言稿</span>
+                                <span class="text-xs text-slate-500">將洞察轉為 3 分鐘專業演說</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Red Team Result -->
+                    <div id="redTeamResult" class="hidden mb-6 bg-red-50 border border-red-200 rounded-xl p-6 animate-fade-in relative">
+                        <div class="flex items-center mb-4 justify-between">
+                            <div class="flex items-center">
+                                <i data-lucide="sword" class="w-6 h-6 text-red-600 mr-2"></i>
+                                <h4 id="redTeamTitle" class="text-xl font-bold text-red-900">紅隊演練報告</h4>
+                            </div>
+                            <button id="btnExportRedTeam" class="flex items-center px-3 py-1 text-xs bg-red-100 text-red-700 border border-red-200 rounded hover:bg-red-200">
+                                <i data-lucide="file-text" class="w-3 h-3 mr-1"></i> 匯出 Word
+                            </button>
+                        </div>
+                        <div id="redTeamContent" class="space-y-4"></div>
+                    </div>
+
+                    <!-- Speech Result -->
+                    <div id="speechResult" class="hidden mb-6 bg-indigo-50 border border-indigo-200 rounded-xl p-6 animate-fade-in">
+                        <div class="flex justify-between items-center mb-4">
+                            <div class="flex items-center">
+                                <i data-lucide="mic" class="w-6 h-6 text-indigo-600 mr-2"></i>
+                                <h4 class="text-xl font-bold text-indigo-900">董事會發言稿草案</h4>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button id="btnCopySpeech" class="text-xs bg-white px-3 py-1 rounded border border-indigo-200 hover:bg-indigo-100 text-indigo-700">複製全文</button>
+                                <button id="btnExportSpeech" class="flex items-center text-xs bg-indigo-100 px-3 py-1 rounded border border-indigo-200 hover:bg-indigo-200 text-indigo-800">
+                                    <i data-lucide="file-text" class="w-3 h-3 mr-1"></i> 匯出 Word
+                                </button>
+                            </div>
+                        </div>
+                        <div id="speechContent" class="bg-white p-6 rounded-lg shadow-inner whitespace-pre-wrap leading-relaxed text-slate-700 font-serif"></div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-slate-900 text-slate-400 py-6 text-center text-sm border-t border-slate-800">
+            <div class="max-w-6xl mx-auto px-4">
+                <p>Copyright © 2026 TONY STUDIO 霓光工作室. All Rights Reserved.</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // --- 1. Global State & Config ---
+        let API_KEY = '';
+        let appState = {
+            companyInfo: { industry: '', intro: '', competitors: '' },
+            horizon: '6_months',
+            decisionLevel: 'strategic',
+            risk: 'neutral',
+            focusAreas: ['市場需求變化'],
+            internal: { operational: '', feedback: '', hr: '', cost: '' },
+            external: { market: '', comp: '', policy: '', consumer: '' },
+            activePersona: null, // 'hospitality', 'dynamic_industry', or null
+            results: null,
+            redTeamData: null,
+            speechText: ''
+        };
+
+        const FOCUS_OPTIONS = ['市場需求變化', '價格敏感度', '品牌信任', '人才與組織', '服務模式轉變', '供應鏈韌性', '數位轉型', '客戶體驗旅程(CX)'];
+
+        // --- 2. Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initFocusAreas();
+            setupEventListeners();
+            checkApiKeyOnLoad();
+        });
+
+        function initFocusAreas() {
+            const container = document.getElementById('focusAreaGroup');
+            FOCUS_OPTIONS.forEach(area => {
+                const btn = document.createElement('button');
+                btn.className = `px-2 py-1 text-xs rounded border transition-colors ${appState.focusAreas.includes(area) ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-300 hover:bg-slate-100'}`;
+                btn.textContent = area;
+                btn.onclick = () => toggleFocusArea(area, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        // --- 3. UI Interactions ---
+        function setupEventListeners() {
+            // Modal API Key
+            document.getElementById('startAppBtn').addEventListener('click', saveApiKey);
+            document.getElementById('toggleModalKey').addEventListener('click', () => togglePasswordVisibility('modalApiKeyInput'));
+            
+            // Mode Switch
+            // document.getElementById('btnTeaching').onclick is in HTML
+            // document.getElementById('btnDecision').onclick is in HTML
+
+            // Analysis
+            document.getElementById('btnAnalyze').addEventListener('click', analyzeCompany);
+            document.getElementById('btnLoadPreset').addEventListener('click', loadPreset);
+
+            // Inputs
+            document.getElementById('horizonSelect').addEventListener('change', (e) => appState.horizon = e.target.value);
+            
+            // Decision Level Buttons
+            document.querySelectorAll('#decisionLevelGroup .level-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#decisionLevelGroup .level-btn').forEach(b => {
+                        b.className = 'level-btn px-3 py-1.5 text-xs rounded-full border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition-colors';
+                    });
+                    btn.className = 'level-btn px-3 py-1.5 text-xs rounded-full border border-transparent bg-purple-100 text-purple-800 font-bold ring-2 ring-offset-1 ring-indigo-300';
+                    appState.decisionLevel = btn.dataset.value;
+                });
+            });
+
+            // Risk Buttons
+            document.querySelectorAll('#riskGroup .risk-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Reset all styles
+                    const allBtns = document.querySelectorAll('#riskGroup .risk-btn');
+                    allBtns[0].className = 'risk-btn flex-1 px-3 py-2 text-xs font-medium border border-slate-300 rounded-l-lg bg-white text-slate-700 hover:bg-slate-50';
+                    allBtns[1].className = 'risk-btn flex-1 px-3 py-2 text-xs font-medium border-t border-b border-slate-300 bg-white text-slate-700 hover:bg-slate-50';
+                    allBtns[2].className = 'risk-btn flex-1 px-3 py-2 text-xs font-medium border border-slate-300 rounded-r-lg bg-white text-slate-700 hover:bg-slate-50';
+                    
+                    // Set active style
+                    btn.classList.remove('bg-white', 'text-slate-700', 'hover:bg-slate-50');
+                    btn.classList.add('bg-slate-800', 'text-white');
+                    appState.risk = btn.dataset.value;
+                });
+            });
+
+            // Generate
+            document.getElementById('btnGenerate').addEventListener('click', generateInsight);
+
+            // Advanced
+            document.getElementById('btnRedTeam').addEventListener('click', generateRedTeam);
+            document.getElementById('btnSpeech').addEventListener('click', generateSpeech);
+
+            // Exports
+            document.getElementById('btnCopySummary').addEventListener('click', copySummary);
+            document.getElementById('btnExportWord').addEventListener('click', () => exportDoc('main'));
+            document.getElementById('btnExportRedTeam').addEventListener('click', () => exportDoc('redteam'));
+            document.getElementById('btnExportSpeech').addEventListener('click', () => exportDoc('speech'));
+            document.getElementById('btnCopySpeech').addEventListener('click', copySpeech);
+        }
+
+        function checkApiKeyOnLoad() {
+            // Optional: Check local storage or session if you want persistence
+            // const storedKey = localStorage.getItem('gemini_api_key');
+            // if (storedKey) { API_KEY = storedKey; hideModal(); }
+        }
+
+        function saveApiKey() {
+            const input = document.getElementById('modalApiKeyInput');
+            const key = input.value.trim();
+            if (key.length > 10) { // Basic check
+                API_KEY = key;
+                // localStorage.setItem('gemini_api_key', key); // Uncomment to persist
+                hideModal();
+            } else {
+                alert('請輸入有效的 API Key');
+            }
+        }
+
+        function hideModal() {
+            document.getElementById('apiKeyModal').classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                document.getElementById('apiKeyModal').style.display = 'none';
+                document.getElementById('mainApp').classList.remove('hidden');
+                setTimeout(() => document.getElementById('mainApp').classList.remove('opacity-0'), 50);
+            }, 500);
+        }
+
+        function togglePasswordVisibility(id) {
+            const input = document.getElementById(id);
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        function setMode(mode) {
+            const btnT = document.getElementById('btnTeaching');
+            const btnD = document.getElementById('btnDecision');
+            const checklist = document.getElementById('teachingChecklist');
+            const teacherTip = document.getElementById('teacherTip');
+
+            if (mode === 'teaching') {
+                btnT.className = 'px-3 py-1 text-xs rounded-full transition-colors bg-indigo-600 text-white font-bold';
+                btnD.className = 'px-3 py-1 text-xs rounded-full transition-colors text-slate-400';
+                checklist.classList.remove('hidden');
+                teacherTip.classList.remove('hidden');
+            } else {
+                btnD.className = 'px-3 py-1 text-xs rounded-full transition-colors bg-indigo-600 text-white font-bold';
+                btnT.className = 'px-3 py-1 text-xs rounded-full transition-colors text-slate-400';
+                checklist.classList.add('hidden');
+                teacherTip.classList.add('hidden');
+            }
+        }
+
+        function toggleFocusArea(area, btn) {
+            if (appState.focusAreas.includes(area)) {
+                appState.focusAreas = appState.focusAreas.filter(a => a !== area);
+                btn.className = 'px-2 py-1 text-xs rounded border transition-colors bg-slate-50 text-slate-600 border-slate-300 hover:bg-slate-100';
+            } else {
+                appState.focusAreas.push(area);
+                btn.className = 'px-2 py-1 text-xs rounded border transition-colors bg-indigo-600 text-white border-indigo-600';
+            }
+        }
+
+        // --- 4. Logic & API Calls ---
+
+        async function analyzeCompany() {
+            const name = document.getElementById('companyNameInput').value.trim();
+            if (!name) return alert('請輸入企業名稱');
+            
+            const btn = document.getElementById('btnAnalyze');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="loader w-4 h-4 rounded-full border-2 border-white mr-2"></span> 分析中...`;
+
+            const prompt = `
+                你是一位專業的產業分析師。使用者輸入了企業名稱：「${name}」。
+                請執行以下任務，並回傳純 JSON 格式（不要 Markdown）：
+                1. **基本資料**：分析該企業的產業類別、簡短介紹、主要競爭對手。
+                2. **外部訊號**：根據該產業目前的市場現況，生成 4 個關鍵外部訊號。
+                3. **內部訊號**：根據該產業普遍痛點，模擬 4 個「合理的」內部營運挑戰數據。
+                JSON Schema:
+                {
+                    "info": { "industry": "", "intro": "", "competitors": "" },
+                    "internal": { "operational": "", "feedback": "", "hr": "", "cost": "" },
+                    "external": { "market": "", "competitor": "", "policy": "", "consumer": "" }
+                }
+            `;
+
+            try {
+                const data = await callGemini(prompt);
+                
+                // Update State
+                appState.companyInfo = data.info;
+                appState.internal = data.internal;
+                appState.external = data.external;
+
+                // Determine Persona
+                if (data.info.industry.includes('飯店') || data.info.industry.includes('旅宿')) {
+                    appState.activePersona = 'hospitality';
+                } else {
+                    appState.activePersona = 'dynamic_industry';
+                }
+
+                // Update UI
+                updateUIWithAnalysis(data);
+                
+            } catch (err) {
+                showError('分析失敗: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        function updateUIWithAnalysis(data) {
+            document.getElementById('analysisResult').classList.remove('hidden');
+            document.getElementById('resIndustry').textContent = data.info.industry;
+            document.getElementById('resIntro').textContent = data.info.intro;
+            document.getElementById('resCompetitors').textContent = data.info.competitors;
+
+            document.getElementById('inOp').value = data.internal.operational;
+            document.getElementById('inFb').value = data.internal.feedback;
+            document.getElementById('inHr').value = data.internal.hr;
+            document.getElementById('inCost').value = data.internal.cost;
+
+            document.getElementById('exMarket').value = data.external.market;
+            document.getElementById('exComp').value = data.external.competitor;
+            document.getElementById('exPolicy').value = data.external.policy;
+            document.getElementById('exConsumer').value = data.external.consumer;
+
+            updatePersonaStyles();
+        }
+
+        function updatePersonaStyles() {
+            const aiPanel = document.getElementById('aiControlPanel');
+            const aiBadge = document.getElementById('aiModeBadge');
+            const aiTitle = document.getElementById('aiPanelTitle');
+            const btn = document.getElementById('btnGenerate');
+            const boxes = [document.getElementById('internalBox'), document.getElementById('externalBox')];
+
+            if (appState.activePersona === 'hospitality') {
+                aiPanel.classList.remove('bg-indigo-900');
+                aiPanel.classList.add('bg-emerald-900');
+                aiBadge.className = 'text-xs bg-emerald-600 px-2 py-1 rounded text-white';
+                aiBadge.textContent = 'Hospitality Expert Mode';
+                aiTitle.textContent = 'Gemini 營運大師模式';
+                btn.className = 'w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white rounded-lg font-bold shadow-md transition-all flex items-center justify-center';
+                
+                boxes.forEach(b => {
+                    b.classList.remove('border-slate-200');
+                    b.classList.add('border-emerald-200', 'bg-emerald-50/30');
+                });
+            } else if (appState.activePersona === 'dynamic_industry') {
+                aiPanel.classList.remove('bg-emerald-900');
+                aiPanel.classList.add('bg-indigo-900');
+                aiBadge.className = 'text-xs bg-indigo-600 px-2 py-1 rounded text-white';
+                aiBadge.textContent = `${appState.companyInfo.industry} Expert Mode`;
+                aiTitle.textContent = 'Gemini 產業顧問模式';
+                btn.className = 'w-full py-3 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-white rounded-lg font-bold shadow-md transition-all flex items-center justify-center';
+                
+                boxes.forEach(b => {
+                    b.classList.remove('border-emerald-200', 'bg-emerald-50/30');
+                    b.classList.add('border-slate-200', 'bg-white');
+                });
+            }
+        }
+
+        async function generateInsight() {
+            // Gather inputs
+            appState.internal = {
+                operational: document.getElementById('inOp').value,
+                feedback: document.getElementById('inFb').value,
+                hr: document.getElementById('inHr').value,
+                cost: document.getElementById('inCost').value
+            };
+            appState.external = {
+                market: document.getElementById('exMarket').value,
+                competitor: document.getElementById('exComp').value,
+                policy: document.getElementById('exPolicy').value,
+                consumer: document.getElementById('exConsumer').value
+            };
+
+            const hasSignal = Object.values(appState.internal).some(v=>v) || Object.values(appState.external).some(v=>v);
+            if (!hasSignal) return alert('請至少輸入一項內部或外部訊號');
+
+            const btn = document.getElementById('btnGenerate');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="loader w-4 h-4 rounded-full border-2 border-white mr-2"></span> 生成中...`;
+            document.getElementById('errorMessage').classList.add('hidden');
+
+            // Construct Prompt
+            let personaPrompt = '';
+            if (appState.activePersona === 'hospitality') {
+                personaPrompt = `特別指令：你現在是【全球頂尖旅宿飯店的營運大師】。需展現對飯店業關鍵指標（RevPAR, ADR, GOPPAR, NPS）的深刻理解。`;
+            } else if (appState.companyInfo.industry) {
+                personaPrompt = `特別指令：你現在是【${appState.companyInfo.industry}產業的全球頂尖策略顧問】。請在分析中展現對該產業關鍵指標（KPIs）與競爭態勢的深刻理解。`;
+            } else {
+                personaPrompt = `你現在一位資深的「企業策略與趨勢洞察顧問」。`;
+            }
+
+            const prompt = `
+                ${personaPrompt}
+                目標：協助 ${document.getElementById('companyNameInput').value || '企業'} (${appState.companyInfo.industry || '一般產業'}) 的總經理進行決策。
+                語言風格：專業、理性、精簡、繁體中文。
+                背景資訊：
+                公司：${document.getElementById('companyNameInput').value}
+                產業：${appState.companyInfo.industry}
+                時間跨度：${appState.horizon}
+                風險屬性：${appState.risk}
+                
+                輸入訊號：
+                ${JSON.stringify({internal: appState.internal, external: appState.external})}
+
+                請嚴格按照以下 JSON 格式回傳（不要包含 markdown code block 標記）：
+                {
+                    "key_trends": [
+                        { "trend": "趨勢標題", "supporting_signals": ["訊號1", "訊號2"], "uncertainty": "變數" }
+                    ],
+                    "strategic_observations": [
+                        { "observation": "策略觀察", "why_it_matters": "重要性", "watch_points": ["觀察點1"] }
+                    ],
+                    "decision_reminders": [
+                        { "reminder": "提醒", "boundary": "底線" }
+                    ],
+                    "confidence_level": "low|medium|high"
+                }
+            `;
+
+            try {
+                const data = await callGemini(prompt);
+                appState.results = data;
+                renderResults(data);
+                
+                // Scroll to results
+                document.getElementById('resultsDashboard').scrollIntoView({behavior: 'smooth'});
+
+            } catch (err) {
+                showError('生成失敗: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        function renderResults(data) {
+            const dashboard = document.getElementById('resultsDashboard');
+            dashboard.classList.remove('hidden');
+            
+            document.getElementById('targetCompanyDisplay').textContent = document.getElementById('companyNameInput').value || 'N/A';
+            document.getElementById('targetIndustryDisplay').textContent = appState.companyInfo.industry || '一般';
+            
+            const badge = document.getElementById('confidenceBadge');
+            badge.textContent = `${data.confidence_level} Confidence`;
+            badge.className = `px-2 py-0.5 rounded text-xs font-bold uppercase ${
+                data.confidence_level === 'high' ? 'bg-green-100 text-green-700' :
+                data.confidence_level === 'medium' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'
+            }`;
+
+            // Render Trends
+            const trendsHtml = data.key_trends.map(t => `
+                <div class="bg-slate-50 p-3 rounded border border-slate-100">
+                    <h4 class="font-bold text-slate-700 mb-1">${t.trend}</h4>
+                    <div class="flex flex-wrap gap-1 mb-2">
+                        ${t.supporting_signals.map(s => `<span class="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">${s}</span>`).join('')}
+                    </div>
+                    <p class="text-xs text-slate-500 italic flex items-start">
+                        <i data-lucide="alert-triangle" class="w-3 h-3 mr-1 mt-0.5 text-amber-500 flex-shrink-0"></i>
+                        變數：${t.uncertainty}
+                    </p>
+                </div>
+            `).join('');
+            document.getElementById('trendsContainer').innerHTML = trendsHtml;
+
+            // Render Observations
+            const obsHtml = data.strategic_observations.map(o => `
+                <div class="border-b border-slate-100 last:border-0 pb-3 last:pb-0">
+                    <h4 class="font-semibold text-slate-700 mb-2">${o.observation}</h4>
+                    <p class="text-xs text-slate-600 mb-2 bg-purple-50 p-2 rounded">
+                        <span class="font-bold text-purple-700">Why it matters:</span> ${o.why_it_matters}
+                    </p>
+                    <div class="text-xs text-slate-500">
+                        <span class="font-bold">關注點：</span> ${o.watch_points.join('、')}
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('observationsContainer').innerHTML = obsHtml;
+
+            // Render Reminders
+            const remHtml = data.decision_reminders.map(r => `
+                <div class="bg-red-50 p-3 rounded border border-red-100">
+                    <div class="flex items-start">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-red-600 mr-2 mt-0.5 flex-shrink-0"></i>
+                        <div>
+                            <p class="text-sm text-red-800 font-medium mb-1">${r.reminder}</p>
+                            <p class="text-xs text-red-600"><span class="font-bold">底線/止損：</span> ${r.boundary}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('remindersContainer').innerHTML = remHtml;
+
+            lucide.createIcons();
+        }
+
+        async function generateRedTeam() {
+            if (!appState.results) return;
+            const btn = document.getElementById('btnRedTeam');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="loader w-4 h-4 rounded-full border-2 border-slate-400"></span>`;
+
+            let rolePrompt = "你現在是企業內部的「紅隊（Red Team）」指揮官。";
+            if (appState.activePersona === 'hospitality') rolePrompt = "你是極度挑剔的資產管理顧問 (Asset Manager)，專門檢視飯店營運績效。";
+            
+            const prompt = `
+                角色：${rolePrompt}
+                任務：嚴厲審視以下的策略洞察報告，針對 ${document.getElementById('companyNameInput').value} 的情況，找出我們可能忽略的盲點。
+                來源資料：${JSON.stringify(appState.results)}
+                請嚴格按照以下 JSON 格式回傳：
+                {
+                    "blind_spots": [{ "point": "", "description": "", "severity": "高/中/低" }],
+                    "counter_argument": "反向劇本總結"
+                }
+            `;
+
+            try {
+                const data = await callGemini(prompt);
+                appState.redTeamData = data;
+                
+                const container = document.getElementById('redTeamResult');
+                const content = document.getElementById('redTeamContent');
+                container.classList.remove('hidden');
+                
+                content.innerHTML = `
+                    ${data.blind_spots.map(spot => `
+                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="font-bold text-red-800 text-lg">⚠️ ${spot.point}</span>
+                                <span class="text-xs font-bold px-2 py-1 bg-red-100 text-red-700 rounded uppercase">嚴重性: ${spot.severity}</span>
+                            </div>
+                            <p class="text-slate-700 text-sm mb-0">${spot.description}</p>
+                        </div>
+                    `).join('')}
+                    <div class="mt-4 p-4 bg-slate-800 text-white rounded-lg">
+                        <h5 class="font-bold text-red-300 text-sm mb-1 uppercase tracking-wide">Worst Case Scenario (反向劇本)</h5>
+                        <p class="text-sm opacity-90">${data.counter_argument}</p>
+                    </div>
+                `;
+                container.scrollIntoView({behavior: 'smooth'});
+
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        async function generateSpeech() {
+            if (!appState.results) return;
+            const btn = document.getElementById('btnSpeech');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="loader w-4 h-4 rounded-full border-2 border-slate-400"></span>`;
+
+            let rolePrompt = "";
+            if (appState.activePersona === 'hospitality') rolePrompt = "你是一位國際連鎖飯店的總經理 (GM)。你的聽眾是業主代表 (Owner Representative)。請使用飯店業專業術語。";
+            
+            const prompt = `
+                任務：基於以下的策略洞察資料，撰寫一份「${document.getElementById('companyNameInput').value} 總經理在董事會的 3 分鐘開場發言稿」。
+                角色設定：${rolePrompt}
+                資料來源：${JSON.stringify(appState.results)}
+                要求：語氣沈穩、專業、展現領導力。請直接輸出講稿內容，不需要額外的 JSON 格式。
+            `;
+
+            try {
+                // For speech, we expect plain text, not JSON
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+                const data = await response.json();
+                if (data.error) throw new Error(data.error.message);
+                
+                const text = data.candidates[0].content.parts[0].text;
+                appState.speechText = text;
+
+                document.getElementById('speechResult').classList.remove('hidden');
+                document.getElementById('speechContent').textContent = text;
+                document.getElementById('speechResult').scrollIntoView({behavior: 'smooth'});
+
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        // --- API Helper ---
+        async function callGemini(promptText) {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+            });
+            const data = await response.json();
+            if (data.error) throw new Error(data.error.message);
+            
+            let rawText = data.candidates[0].content.parts[0].text;
+            // Clean markdown
+            rawText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
+            return JSON.parse(rawText);
+        }
+
+        // --- Demo Data ---
+        function loadPreset() {
+            document.getElementById('companyNameInput').value = "文華東方酒店 (示範)";
+            document.getElementById('analysisResult').classList.remove('hidden');
+            
+            updateUIWithAnalysis({
+                info: { industry: "頂級旅宿業", intro: "頂級奢華酒店代表", competitors: "四季酒店, 麗思卡爾頓" },
+                internal: {
+                    operational: "ADR (平均房價) 同比成長 5%，但 Occupancy (住房率) 下滑 8%，導致 RevPAR 停滯。",
+                    feedback: "高卡會員 NPS 下降 3 分，主要抱怨集中在「非接觸式服務缺乏溫度」。",
+                    hr: "房務部缺工率達 15%，導致部分房間延遲釋出 (Out of Order)。",
+                    cost: "餐飲 (F&B) 食材成本上漲 12%，且能源費用佔比從 4% 升至 6%。"
+                },
+                external: {
+                    market: "長程航線運能 (Airlift) 僅恢復至疫情前 75%。",
+                    competitor: "競品 A 完成全館翻修重新開幕，並以激進的 Opening Rate 搶攻 MICE。",
+                    policy: "政府推動 ESG 旅宿規範，明年起將全面禁用一次性備品。",
+                    consumer: "OTA 通路佔比過高 (超過 45%)，導致獲利被佣金稀釋。"
+                }
+            });
+            appState.activePersona = 'hospitality';
+            appState.companyInfo.industry = "頂級旅宿業";
+            updatePersonaStyles();
+        }
+
+        // --- Utilities ---
+        function showError(msg) {
+            const el = document.getElementById('errorMessage');
+            document.getElementById('errorText').innerText = msg;
+            el.classList.remove('hidden');
+            el.scrollIntoView({behavior: 'smooth'});
+        }
+
+        function copySummary() {
+            if (!appState.results) return;
+            const text = `【產業趨勢洞察報告】\n信心水準：${appState.results.confidence_level}\n\n一、關鍵趨勢：\n${appState.results.key_trends.map(t => `- ${t.trend} (變數: ${t.uncertainty})`).join('\n')}\n\n二、策略觀察：\n${appState.results.strategic_observations.map(o => `- ${o.observation}\n  重要性: ${o.why_it_matters}`).join('\n')}\n\n三、決策提醒：\n${appState.results.decision_reminders.map(r => `- ${r.reminder} [底線: ${r.boundary}]`).join('\n')}`;
+            navigator.clipboard.writeText(text);
+            alert('摘要已複製');
+        }
+
+        function copySpeech() {
+            if (!appState.speechText) return;
+            navigator.clipboard.writeText(appState.speechText);
+            alert('講稿已複製');
+        }
+
+        function exportDoc(type) {
+            let title = "", content = "";
+            const company = document.getElementById('companyNameInput').value || 'Company';
+            
+            if (type === 'main') {
+                if (!appState.results) return;
+                title = `${company}_決策洞察報告`;
+                content = `
+                    <h1>產業趨勢洞察報告: ${company}</h1>
+                    <p><strong>產業：</strong>${appState.companyInfo.industry}</p>
+                    <p><strong>信心水準：</strong>${appState.results.confidence_level}</p>
+                    <hr/>
+                    <h2>一、關鍵趨勢</h2>
+                    ${appState.results.key_trends.map(t => `<h3>${t.trend}</h3><p>支持訊號：${t.supporting_signals.join(', ')}</p><p style="color:red">變數：${t.uncertainty}</p>`).join('')}
+                    <h2>二、策略觀察</h2>
+                    ${appState.results.strategic_observations.map(o => `<h3>${o.observation}</h3><p>Why it matters: ${o.why_it_matters}</p><p>關注點: ${o.watch_points.join(', ')}</p>`).join('')}
+                    <h2>三、決策提醒</h2>
+                    ${appState.results.decision_reminders.map(r => `<p><strong>${r.reminder}</strong><br/>底線: ${r.boundary}</p>`).join('')}
+                `;
+            } else if (type === 'redteam') {
+                if (!appState.redTeamData) return;
+                title = `${company}_風險評估報告`;
+                content = `
+                    <h1>紅隊演練報告: ${company}</h1>
+                    <hr/>
+                    ${appState.redTeamData.blind_spots.map(s => `<h3>⚠️ ${s.point} (${s.severity})</h3><p>${s.description}</p>`).join('')}
+                    <h3>反向劇本</h3><p>${appState.redTeamData.counter_argument}</p>
+                `;
+            } else if (type === 'speech') {
+                if (!appState.speechText) return;
+                title = `${company}_董事會發言稿`;
+                content = `<h1>董事會發言稿</h1><pre style="white-space: pre-wrap; font-family: sans-serif;">${appState.speechText}</pre>`;
+            }
+
+            const html = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset='utf-8'><title>${title}</title></head><body>${content}<br/><p style="text-align:center; color:#999;">Copyright © 2026 TONY STUDIO 霓光工作室. All Rights Reserved.</p></body></html>
+            `;
+            const blob = new Blob([html], { type: 'application/msword' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${title}.doc`;
+            link.click();
+        }
+    </script>
+</body>
+</html>
